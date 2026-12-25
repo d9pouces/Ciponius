@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ciponius",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["DEBUG=1", "DNS_SERVER=dns.adguard-dns.com", "uv", "run", "manage.py", "runserver", "8123"],
+      "port": 8123
+    }
+  ]
+}
