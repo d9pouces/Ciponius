@@ -1,0 +1,33 @@
+[project]
+name = "ciponius"
+version = "0.1.0"
+description = "Site Django Ciponius, configuré avec df_config"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # df_config 1.3.2 définit encore les réglages EMAIL_*, refusés par Django 6.1 avec MAILERS
+    "django>=6.0,<6.1",
+    "df_config>=1.3.2",
+]
+
+[project.optional-dependencies]
+prod = [
+    "gunicorn",
+    "psycopg[binary]",
+]
+
+[project.scripts]
+ciponius-ctl = "df_config.manage:manage"
+
+[dependency-groups]
+dev = ["ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ciponius"]
+
+[tool.ruff.lint]
+extend-select = ["I", "DJ"]
