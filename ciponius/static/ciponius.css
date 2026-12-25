@@ -1,0 +1,23 @@
+/* Adjustments for Ciponius, loaded after Pico CSS. */
+body > header, body > main { max-width: 55rem; padding: var(--pico-spacing); }
+nav [aria-current] { font-weight: bold; }
+h2 { margin-top: 2rem; font-size: 1.4rem; }
+table { table-layout: fixed; }
+th, td { vertical-align: top; overflow-wrap: anywhere; }
+th, td { padding-inline: 0 .75rem; }
+th { width: 38%; hyphens: auto; }
+td { white-space: pre-line; }
+.errorlist { padding: 0; color: var(--pico-del-color); }
+.errorlist li { list-style: none; }
+h3 { font-size: 1.1rem; }
+pre { margin-bottom: .5rem; }
+pre + h3 { margin-top: 1.5rem; }
+aside h2 { margin-top: 0; }
+aside ul { padding: 0; }
+aside li { list-style: none; overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .with-sidebar { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 2rem; }
+}
+nav img { min-width: 48px; }
+header ul { flex-wrap: wrap; }
+.helptext { display: block; margin-top: -.5rem; font-size: .875em; color: var(--pico-muted-color); }

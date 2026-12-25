@@ -1,0 +1,14 @@
+[project]
+dependencies = [
+  "django>=6.1.4",
+  "dnspython>=2.9.2",
+  "gunicorn>=27.0.1",
+  "whitenoise>=6.12.0"
+]
+description = "Informations publiques sur les adresses IP et les noms de domaine"
+license = "CECILL-B"
+license-files = ["LICENSE"]
+name = "ciponius"
+readme = "README.md"
+requires-python = ">=3.12"
+version = "0.1.0"

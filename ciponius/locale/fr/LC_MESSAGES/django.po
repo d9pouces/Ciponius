@@ -1,0 +1,223 @@
+# French translation of Ciponius.
+msgid ""
+msgstr ""
+"Project-Id-Version: Ciponius\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 17:31-0600\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "mapped IPv4"
+msgstr "IPv4 mappée"
+
+msgid "CGNAT (shared by several subscribers)"
+msgstr "CGNAT (partagée entre plusieurs abonnés)"
+
+msgid "private"
+msgstr "privée"
+
+msgid "loopback"
+msgstr "locale à la machine"
+
+msgid "link-local"
+msgstr "locale au lien"
+
+msgid "multicast"
+msgstr "multicast"
+
+msgid "public"
+msgstr "publique"
+
+msgid "reserved"
+msgstr "réservée"
+
+msgid "IP address"
+msgstr "Adresse IP"
+
+msgid "Address type"
+msgstr "Type d'adresse"
+
+msgid "invalid address"
+msgstr "adresse invalide"
+
+msgid "IP version"
+msgstr "Version IP"
+
+msgid "Encapsulation"
+msgstr "Encapsulation"
+
+#, python-format
+msgid "IPv4 embedded in IPv6 (%s)"
+msgstr "IPv4 encapsulée dans une IPv6 (%s)"
+
+msgid "Original IPv4"
+msgstr "IPv4 d'origine"
+
+msgid "Type of the original IPv4"
+msgstr "Type de l'IPv4 d'origine"
+
+msgid "Enter a valid domain name or URL."
+msgstr "Saisissez un nom de domaine ou une URL valide."
+
+msgid "Domain name or URL"
+msgstr "Nom de domaine ou URL"
+
+msgid "example.com or https://www.example.com/page"
+msgstr "example.com ou https://www.example.com/page"
+
+msgid "Size in bytes"
+msgstr "Taille en octets"
+
+#, python-brace-format
+msgid "1,000,000 bytes = 1 MB. Maximum: {size} MB."
+msgstr "1 000 000 octets = 1 Mo. Maximum : {size} Mo."
+
+msgid "Announced on the Internet (BGP)"
+msgstr "Annoncée sur Internet (BGP)"
+
+msgid "no"
+msgstr "non"
+
+msgid "Data from"
+msgstr "Données du"
+
+msgid "yes"
+msgstr "oui"
+
+msgid "Range"
+msgstr "Plage"
+
+msgid "Operator"
+msgstr "Opérateur"
+
+msgid "Operator country"
+msgstr "Pays de l'opérateur"
+
+msgid "no such name (NXDOMAIN)"
+msgstr "nom inexistant (NXDOMAIN)"
+
+msgid "no answer from the DNS server"
+msgstr "pas de réponse du serveur DNS"
+
+msgid "DNS server error"
+msgstr "erreur du serveur DNS"
+
+msgid "Missing local data: run “manage.py update_data”."
+msgstr "Données locales absentes : lancez « manage.py update_data »."
+
+msgid "Source unavailable or unreadable answer."
+msgstr "Source indisponible ou réponse illisible."
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "none"
+msgstr "aucun"
+
+msgid "Associated name (PTR)"
+msgstr "Nom associé (PTR)"
+
+msgid "Network and operator"
+msgstr "Réseau et opérateur"
+
+msgid "The +https option requires dig 9.18 or later."
+msgstr "L'option +https nécessite dig 9.18 ou plus."
+
+#, python-format
+msgid "DNS records of %s"
+msgstr "Enregistrements DNS de %s"
+
+#, python-format
+msgid "Query %s from the command line"
+msgstr "Interroger %s en ligne de commande"
+
+msgid "Ciponius, home page"
+msgstr "Ciponius, accueil"
+
+msgid "Your connection"
+msgstr "Votre connexion"
+
+msgid "Domain name"
+msgstr "Nom de domaine"
+
+msgid "Download"
+msgstr "Téléchargement"
+
+msgid "Links"
+msgstr "Liens"
+
+msgid "Look up"
+msgstr "Rechercher"
+
+msgid "No result."
+msgstr "Aucun résultat."
+
+msgid "not provided"
+msgstr "non transmis"
+
+msgid "Connection encryption"
+msgstr "Chiffrement de la connexion"
+
+msgid ""
+"The IP address is not sent to any external site: the information comes from "
+"local data. Only the name associated with a public IP address (PTR) is "
+"requested from the DNS."
+msgstr ""
+"L'adresse IP saisie n'est transmise à aucun site externe : les informations "
+"viennent de données locales. Seul le nom associé (PTR) d'une IP publique est "
+"demandé au DNS."
+
+msgid ""
+"Warning: the domain name is sent to external DNS servers, which are queried "
+"to get its records."
+msgstr ""
+"Attention : le nom de domaine saisi est communiqué à l'extérieur, aux "
+"serveurs DNS interrogés pour obtenir ses enregistrements."
+
+msgid "Look up an IP address"
+msgstr "Rechercher une adresse IP"
+
+msgid "Look up a domain"
+msgstr "Rechercher un domaine"
+
+msgid "Too many downloads in progress: try again in a moment."
+msgstr "Trop de téléchargements en cours : réessayez dans un instant."
+
+msgid "Download a test file"
+msgstr "Télécharger un fichier de test"
+
+msgid "Download file"
+msgstr "Télécharger"
+
+msgid "Invalid request"
+msgstr "Requête invalide"
+
+msgid "The server cannot process it."
+msgstr "Le serveur ne peut pas la traiter."
+
+msgid "Access denied"
+msgstr "Accès refusé"
+
+msgid "You cannot access this page."
+msgstr "Vous ne pouvez pas accéder à cette page."
+
+msgid "The form has expired or cookies are blocked: reload the page and try again."
+msgstr "Le formulaire a expiré ou les cookies sont bloqués : rechargez la page et réessayez."
+
+msgid "Form refused"
+msgstr "Formulaire refusé"
+
+msgid "Page not found"
+msgstr "Page introuvable"
+
+msgid "This address does not exist."
+msgstr "Cette adresse n'existe pas."
+
+msgid "An unexpected error has occurred. Please try again later."
+msgstr "Une erreur inattendue s'est produite. Réessayez plus tard."
+
+msgid "Internal error"
+msgstr "Erreur interne"

@@ -1,0 +1,7 @@
+*
+!ciponius
+!LICENSE
+!manage.py
+!pyproject.toml
+!uv.lock
+**/__pycache__

@@ -1,0 +1,71 @@
+{% load i18n static stylesheet %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} – Ciponius</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  {% stylesheet 'pico.classless.min.css' %}
+  {% stylesheet 'ciponius.css' %}
+</head>
+<body>
+  <header>
+    {% url 'home' as home_url %}{% url 'ip' as ip_url %}{% url 'domain' as domain_url %}{% url 'download' as download_url %}
+    <nav>
+      <ul>
+        <li><a href="{{ home_url }}"><img src="{% static 'favicon.svg' %}" alt="{% translate 'Ciponius, home page' %}" width="48" height="48"></a></li>
+        <li><a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% translate "Your connection" %}</a></li>
+        <li><a href="{{ ip_url }}"{% if request.path == ip_url %} aria-current="page"{% endif %}>{% translate "IP address" %}</a></li>
+        <li><a href="{{ domain_url }}"{% if request.path == domain_url %} aria-current="page"{% endif %}>{% translate "Domain name" %}</a></li>
+        <li><a href="{{ download_url }}"{% if request.path == download_url %} aria-current="page"{% endif %}>{% translate "Download" %}</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main{% if links %} class="with-sidebar"{% endif %}>
+    {% if links %}
+      <aside>
+        <h2>{% translate "Links" %}</h2>
+        <ul>
+          {% for label, url in links %}
+            <li><a href="{{ url }}">{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </aside>
+    {% endif %}
+    <div>
+      <h1>{{ title }}</h1>
+      {% if notice %}<article role="note">{{ notice }}</article>{% endif %}
+      {% if message %}<p>{{ message }}</p>{% endif %}
+      {% if form %}
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button>{% if submit %}{{ submit }}{% else %}{% translate "Look up" %}{% endif %}</button>
+        </form>
+      {% endif %}
+      {% for section in sections %}
+        <section>
+          <h2>{{ section.title }}</h2>
+          {% if section.error %}
+            <p>{{ section.error }}</p>
+          {% elif section.commands %}
+            {% for protocol, lines, note in section.commands %}
+              <h3>{{ protocol }}</h3>
+              {% for line in lines %}<pre><code>{{ line }}</code></pre>{% endfor %}
+              {% if note %}<p><small>{{ note }}</small></p>{% endif %}
+            {% endfor %}
+          {% elif section.rows %}
+            <table>
+              {% for label, value in section.rows %}
+                <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+              {% endfor %}
+            </table>
+          {% else %}
+            <p>{% translate "No result." %}</p>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </div>
+  </main>
+</body>
+</html>
