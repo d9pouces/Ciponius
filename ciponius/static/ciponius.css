@@ -21,3 +21,5 @@ aside li { list-style: none; overflow-wrap: anywhere; }
 nav img { min-width: 48px; }
 header ul { flex-wrap: wrap; }
 .helptext { display: block; margin-top: -.5rem; font-size: .875em; color: var(--pico-muted-color); }
+#addresses thead td, #addresses tbody th { width: 28%; }
+#addresses thead th { width: auto; font-weight: bold; }

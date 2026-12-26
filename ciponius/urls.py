@@ -7,6 +7,8 @@ urlpatterns = [
     path("ip/", views.ip, name="ip"),
     path("domain/", views.domain, name="domain"),
     path("download/", views.download, name="download"),
+    path("api/ip/", views.client_ip_api, name="client_ip_api"),
+    path("api/ip/<str:value>", views.ip_api, name="ip_api"),
     path("robots.txt", views.robots),
 ]
 

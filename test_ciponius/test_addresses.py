@@ -1,6 +1,12 @@
 from django.test import SimpleTestCase
 
-from ciponius.addresses import describe
+from ciponius.addresses import address_rows, classify
+
+
+def describe(ip):
+    info = classify(ip)
+    public_ip = info["original_ipv4"] or info["ip"]
+    return address_rows(info), public_ip if info["type"] == "public" else None
 
 
 class DescribeTest(SimpleTestCase):

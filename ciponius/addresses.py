@@ -3,7 +3,7 @@
 import ipaddress
 
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_noop
+from django.utils.translation import gettext_lazy
 
 CGNAT = ipaddress.ip_network("100.64.0.0/10")  # RFC 6598
 NAT64 = ipaddress.ip_network("64:ff9b::/96")  # RFC 6052
@@ -13,59 +13,88 @@ PRIVATE = [
 ]
 
 
+# The codes are returned by the API, the labels are displayed on the pages.
+KINDS = {
+    "cgnat": gettext_lazy("CGNAT (shared by several subscribers)"),
+    "private": gettext_lazy("private"),
+    "loopback": gettext_lazy("loopback"),
+    "link-local": gettext_lazy("link-local"),
+    "multicast": gettext_lazy("multicast"),
+    "public": gettext_lazy("public"),
+    "reserved": gettext_lazy("reserved"),
+    "invalid": gettext_lazy("invalid address"),
+}
+MECHANISMS = {
+    "mapped": gettext_lazy("mapped IPv4"),
+    "6to4": "6to4",
+    "teredo": "Teredo",
+    "nat64": "NAT64",
+}
+
+
 def embedded_ipv4(ip):
-    """(mechanism, original IPv4) if the IPv6 address embeds an IPv4 one, else None."""
-    if ip.version == 4:
-        return None
-    if ip.ipv4_mapped:
-        return _("mapped IPv4"), ip.ipv4_mapped
-    if ip.sixtofour:
-        return "6to4", ip.sixtofour
-    if ip.teredo:
-        return "Teredo", ip.teredo[1]  # (server, client)
-    if ip in NAT64:
-        return "NAT64", ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
-    return None
+    """(mechanism, original IPv4) if the IPv6 address embeds an IPv4 one, else (None, None)."""
+    if ip.version == 6:
+        if ip.ipv4_mapped:
+            return "mapped", ip.ipv4_mapped
+        if ip.sixtofour:
+            return "6to4", ip.sixtofour
+        if ip.teredo:
+            return "teredo", ip.teredo[1]  # (server, client)
+        if ip in NAT64:
+            return "nat64", ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return None, None
 
 
 def kind(ip):
-    """Untranslated kind of address."""
     if ip in CGNAT:
-        return gettext_noop("CGNAT (shared by several subscribers)")
+        return "cgnat"
     if any(ip in network for network in PRIVATE):
-        return gettext_noop("private")
+        return "private"
     if ip.is_loopback:
-        return gettext_noop("loopback")
+        return "loopback"
     if ip.is_link_local:
-        return gettext_noop("link-local")
+        return "link-local"
     if ip.is_multicast:
-        return gettext_noop("multicast")
-    return gettext_noop("public") if ip.is_global else gettext_noop("reserved")
+        return "multicast"
+    return "public" if ip.is_global else "reserved"
 
 
-def describe(value):
-    """(rows to display, public IP to look up or None).
-
-    If the address embeds an IPv4 one, this original IPv4 is classified and looked up.
-    """
+def classify(value):
+    """If the address embeds an IPv4 one, the type is the one of this original IPv4."""
+    info = {
+        "ip": value,
+        "version": None,
+        "encapsulation": None,
+        "original_ipv4": None,
+        "type": "invalid",
+    }
     try:
-        ip = ipaddress.ip_address(
-            value.partition("%")[0]
-        )  # without the interface (fe80::1%en0)
+        # Without the interface (fe80::1%en0).
+        ip = ipaddress.ip_address(value.partition("%")[0])
     except ValueError:
-        return [
-            (_("IP address"), value),
-            (_("Address type"), _("invalid address")),
-        ], None
-    rows = [(_("IP address"), str(ip)), (_("IP version"), str(ip.version))]
+        return info
+    mechanism, original = embedded_ipv4(ip)
+    return {
+        "ip": str(ip),
+        "version": ip.version,
+        "encapsulation": mechanism,
+        "original_ipv4": original and str(original),
+        "type": kind(original or ip),
+    }
+
+
+def address_rows(info):
+    """(label, value) pairs to display."""
+    rows = [(_("IP address"), info["ip"])]
+    if info["version"]:
+        rows.append((_("IP version"), str(info["version"])))
     kind_label = _("Address type")
-    if embedded := embedded_ipv4(ip):
-        mechanism, ip = embedded
+    if info["original_ipv4"]:
+        mechanism = MECHANISMS[info["encapsulation"]]
         rows += [
             (_("Encapsulation"), _("IPv4 embedded in IPv6 (%s)") % mechanism),
-            (_("Original IPv4"), str(ip)),
+            (_("Original IPv4"), info["original_ipv4"]),
         ]
         kind_label = _("Type of the original IPv4")
-    address_kind = kind(ip)
-    rows.append((kind_label, _(address_kind)))
-    return rows, str(ip) if address_kind == "public" else None
+    return [*rows, (kind_label, str(KINDS[info["type"]]))]

@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import dns.resolver
 import dns.rrset
-from django.test import Client
+from django.test import Client, override_settings
 
 from test_ciponius.base import DataTestCase
 
@@ -41,17 +41,16 @@ class PagesTest(DataTestCase):
                 self.assertContains(response, text)
 
     def test_stylesheets(self):
-        html = self.client.get("/").text
+        with override_settings(IPV4_INFO_URL="https://ipv4.test/api/ip/"):
+            html = self.client.get("/").text
         self.assertNotIn("<style", html)
         self.assertNotIn("style=", html)
-        links = re.findall(
-            r'<link rel="stylesheet" href="(.+?)" integrity="sha384-(.+?)">', html
-        )
-        self.assertEqual(len(links), 2)
+        links = re.findall(r'(?:href|src)="([^"]+)" integrity="sha384-(.+?)">', html)
+        self.assertEqual(len(links), 3)  # two stylesheets and one script
         for url, integrity in links:
             response = self.client.get(url)  # DEBUG is disabled here
             self.assertEqual(response.status_code, 200)
-            self.assertTrue(response["Content-Type"].startswith("text/css"))
+            self.assertRegex(response["Content-Type"], r"^text/(css|javascript)")
             digest = hashlib.sha384(b"".join(response)).digest()
             self.assertEqual(base64.b64encode(digest).decode(), integrity)
             response.close()

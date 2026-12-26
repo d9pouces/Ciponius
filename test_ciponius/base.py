@@ -36,7 +36,11 @@ class DataTestCase(SimpleTestCase):
         self.data_dir = Path(directory.name)
         self.path = self.data_dir / localdata.ASN_FILE
         self.path.write_bytes(ASN_CONTENT)
-        self.enterContext(override_settings(DATA_DIR=self.data_dir, LINKS=[]))
+        self.enterContext(
+            override_settings(
+                DATA_DIR=self.data_dir, LINKS=[], IPV4_INFO_URL="", IPV6_INFO_URL=""
+            )
+        )
         self.resolve = self.enterContext(
             patch(
                 "dns.resolver.Resolver.resolve",

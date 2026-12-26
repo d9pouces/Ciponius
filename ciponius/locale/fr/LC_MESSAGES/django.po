@@ -3,15 +3,12 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ciponius\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 17:31-0600\n"
+"POT-Creation-Date: 2026-12-26 10:56+0000\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
-
-msgid "mapped IPv4"
-msgstr "IPv4 mappée"
 
 msgid "CGNAT (shared by several subscribers)"
 msgstr "CGNAT (partagée entre plusieurs abonnés)"
@@ -34,17 +31,20 @@ msgstr "publique"
 msgid "reserved"
 msgstr "réservée"
 
-msgid "IP address"
-msgstr "Adresse IP"
-
-msgid "Address type"
-msgstr "Type d'adresse"
-
 msgid "invalid address"
 msgstr "adresse invalide"
 
+msgid "mapped IPv4"
+msgstr "IPv4 mappée"
+
+msgid "IP address"
+msgstr "Adresse IP"
+
 msgid "IP version"
 msgstr "Version IP"
+
+msgid "Address type"
+msgstr "Type d'adresse"
 
 msgid "Encapsulation"
 msgstr "Encapsulation"
@@ -75,27 +75,6 @@ msgstr "Taille en octets"
 msgid "1,000,000 bytes = 1 MB. Maximum: {size} MB."
 msgstr "1 000 000 octets = 1 Mo. Maximum : {size} Mo."
 
-msgid "Announced on the Internet (BGP)"
-msgstr "Annoncée sur Internet (BGP)"
-
-msgid "no"
-msgstr "non"
-
-msgid "Data from"
-msgstr "Données du"
-
-msgid "yes"
-msgstr "oui"
-
-msgid "Range"
-msgstr "Plage"
-
-msgid "Operator"
-msgstr "Opérateur"
-
-msgid "Operator country"
-msgstr "Pays de l'opérateur"
-
 msgid "no such name (NXDOMAIN)"
 msgstr "nom inexistant (NXDOMAIN)"
 
@@ -110,6 +89,27 @@ msgstr "Données locales absentes : lancez « manage.py update_data »."
 
 msgid "Source unavailable or unreadable answer."
 msgstr "Source indisponible ou réponse illisible."
+
+msgid "Data from"
+msgstr "Données du"
+
+msgid "Announced on the Internet (BGP)"
+msgstr "Annoncée sur Internet (BGP)"
+
+msgid "no"
+msgstr "non"
+
+msgid "yes"
+msgstr "oui"
+
+msgid "Range"
+msgstr "Plage"
+
+msgid "Operator"
+msgstr "Opérateur"
+
+msgid "Operator country"
+msgstr "Pays de l'opérateur"
 
 msgid "Address"
 msgstr "Adresse"
@@ -152,8 +152,15 @@ msgstr "Liens"
 msgid "Look up"
 msgstr "Rechercher"
 
+#, python-format
+msgid "JavaScript is required to display both addresses. This connection uses %(client_ip)s."
+msgstr "JavaScript est nécessaire pour afficher les deux adresses. Cette connexion utilise %(client_ip)s."
+
 msgid "No result."
 msgstr "Aucun résultat."
+
+msgid "not available"
+msgstr "non disponible"
 
 msgid "not provided"
 msgstr "non transmis"
@@ -204,8 +211,11 @@ msgstr "Accès refusé"
 msgid "You cannot access this page."
 msgstr "Vous ne pouvez pas accéder à cette page."
 
-msgid "The form has expired or cookies are blocked: reload the page and try again."
-msgstr "Le formulaire a expiré ou les cookies sont bloqués : rechargez la page et réessayez."
+msgid ""
+"The form has expired or cookies are blocked: reload the page and try again."
+msgstr ""
+"Le formulaire a expiré ou les cookies sont bloqués : rechargez la page et "
+"réessayez."
 
 msgid "Form refused"
 msgstr "Formulaire refusé"
