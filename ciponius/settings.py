@@ -4,7 +4,7 @@ from pathlib import Path
 from django.core.management.utils import get_random_secret_key
 from django.utils.csp import CSP
 
-from ciponius.config import parse_links, parse_resolvers
+from ciponius.config import origins, parse_info_url, parse_links, parse_resolvers
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -42,6 +42,11 @@ TEMPLATES = [
     }
 ]
 
+# URLs answering like /api/ip/, only reachable in IPv4 or in IPv6: the browser of the visitor calls
+# them to display both of its addresses on the home page.
+IPV4_INFO_URL = parse_info_url("IPV4_INFO_URL", os.environ.get("IPV4_INFO_URL"))
+IPV6_INFO_URL = parse_info_url("IPV6_INFO_URL", os.environ.get("IPV6_INFO_URL"))
+
 # Everything is forbidden, except what the pages need.
 SECURE_CSP = {
     "default-src": [CSP.NONE],
@@ -51,6 +56,9 @@ SECURE_CSP = {
     "base-uri": [CSP.NONE],
     "frame-ancestors": [CSP.NONE],
 }
+if IPV4_INFO_URL or IPV6_INFO_URL:  # the only use of JavaScript
+    SECURE_CSP["script-src"] = [CSP.SELF]
+    SECURE_CSP["connect-src"] = origins([IPV4_INFO_URL, IPV6_INFO_URL])
 # Nothing is sent to other sites. "no-referrer" would also hide the origin of our own forms, which
 # the CSRF protection needs.
 SECURE_REFERRER_POLICY = "same-origin"

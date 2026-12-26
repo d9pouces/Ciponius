@@ -1,4 +1,4 @@
-{% load i18n static stylesheet %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% load assets i18n static %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
   {% stylesheet 'pico.classless.min.css' %}
   {% stylesheet 'ciponius.css' %}
+  {% if addresses %}{% script 'addresses.js' %}{% endif %}
 </head>
 <body>
   <header>
@@ -42,6 +43,26 @@
           {{ form.as_p }}
           <button>{% if submit %}{{ submit }}{% else %}{% translate "Look up" %}{% endif %}</button>
         </form>
+      {% endif %}
+      {% if addresses %}
+        <section>
+          <h2>{% translate "Address" %}</h2>
+          <noscript><p>{% blocktranslate %}JavaScript is required to display both addresses. This connection uses {{ client_ip }}.{% endblocktranslate %}</p></noscript>
+          <table id="addresses">
+            <thead>
+              <tr>
+                <td></td>
+                {% for label, url in addresses.columns %}<th scope="col" data-url="{{ url }}">{{ label }}</th>{% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for field, label in addresses.rows %}
+                <tr data-field="{{ field }}"{% if field != "ip" %} hidden{% endif %}><th scope="row">{{ label }}</th>{% for column in addresses.columns %}<td>{% if field == "ip" %}…{% endif %}</td>{% endfor %}</tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {{ addresses.texts|json_script:"address-texts" }}
+        </section>
       {% endif %}
       {% for section in sections %}
         <section>

@@ -50,3 +50,25 @@ class HomeTest(DataTestCase):
         self.assertLess(response.text.index("<aside>"), response.text.index("<h1>"))
         with override_settings(LINKS=[]):
             self.assertNotContains(self.client.get("/"), "<aside>")
+
+    def test_addresses_table(self):
+        urls = {
+            "IPV4_INFO_URL": "https://ipv4.test/api/ip/",
+            "IPV6_INFO_URL": "https://ipv6.test/api/ip/?a=1&b=2",
+        }
+        with override_settings(**urls):
+            response = self.client.get("/", headers={"X-Real-IP": "8.8.8.8"})
+        self.assertContains(response, 'data-url="https://ipv4.test/api/ip/">IPv4</th>')
+        self.assertContains(
+            response, 'data-url="https://ipv6.test/api/ip/?a=1&amp;b=2">IPv6</th>'
+        )
+        self.assertContains(response, "8.8.8.8", count=1)  # without JavaScript
+        texts = response.context["addresses"]["texts"]
+        self.assertEqual(str(texts["types"]["public"]), "publique")
+        self.assertEqual(len(response.context["sections"]), 1)
+        self.resolve.assert_not_called()
+        with override_settings(IPV4_INFO_URL=urls["IPV4_INFO_URL"]):
+            self.assertNotContains(self.client.get("/"), "IPv6</th>")
+        response = self.client.get("/")
+        self.assertNotContains(response, "<script")
+        self.assertNotContains(response, 'id="addresses"')

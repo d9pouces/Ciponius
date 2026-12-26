@@ -1,15 +1,19 @@
 import os
 from threading import BoundedSemaphore
+from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http.request import split_domain_port, validate_host
 from django.shortcuts import render
+from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_http_methods, require_safe
 
+from ciponius.addresses import KINDS, MECHANISMS
 from ciponius.forms import DomainForm, DownloadForm, IPForm
-from ciponius.lookups import lookup_domain, lookup_ip
+from ciponius.lookups import ERRORS, ip_info, lookup_domain, lookup_ip
 
 # Headers added by nginx (see README.md).
 SSL_HEADERS = [
@@ -23,15 +27,52 @@ SSL_HEADERS = [
 ]
 
 
+def get_client_ip(request):
+    # Without nginx, fall back to the address of the TCP connection.
+    return request.headers.get("X-Real-IP") or request.META.get("REMOTE_ADDR", "")
+
+
+def addresses_table():
+    """Table filled by addresses.js, or None if no URL is configured."""
+    urls = [("IPv4", settings.IPV4_INFO_URL), ("IPv6", settings.IPV6_INFO_URL)]
+    if not any(url for label, url in urls):
+        return None
+    return {
+        "columns": [(label, url) for label, url in urls if url],
+        "rows": [
+            ("ip", _("IP address")),
+            ("version", _("IP version")),
+            ("encapsulation", _("Encapsulation")),
+            ("original_ipv4", _("Original IPv4")),
+            ("type", _("Address type")),
+            ("ptr", _("Associated name (PTR)")),
+            ("announced", _("Announced on the Internet (BGP)")),
+            ("range", _("Range")),
+            ("operator", _("Operator")),
+            ("country", _("Operator country")),
+            ("data_date", _("Data from")),
+        ],
+        "texts": {
+            "types": KINDS,
+            "mechanisms": MECHANISMS,
+            "errors": ERRORS,
+            "yes": _("yes"),
+            "no": _("no"),
+            "none": _("none"),
+            "unavailable": _("not available"),
+        },
+    }
+
+
 @require_safe
 def home(request):
     def header(name):
         return request.headers.get(name) or _("not provided")
 
-    # Without nginx, fall back to the address of the TCP connection.
-    client_ip = request.headers.get("X-Real-IP") or request.META.get("REMOTE_ADDR", "")
+    client_ip = get_client_ip(request)
+    addresses = addresses_table()
     sections = [
-        *lookup_ip(client_ip),
+        *([] if addresses else lookup_ip(client_ip)),
         {
             "title": _("Connection encryption"),
             "rows": [(name, header(name)) for name in SSL_HEADERS],
@@ -40,6 +81,8 @@ def home(request):
     context = {
         "title": _("Your connection"),
         "links": settings.LINKS,
+        "addresses": addresses,
+        "client_ip": client_ip,
         "sections": sections,
     }
     return render(request, "page.html", context)
@@ -71,6 +114,41 @@ def ip(request):
     return search(
         request, _("Look up an IP address"), IP_NOTICE, IPForm, "ip", lookup_ip
     )
+
+
+@require_safe
+def ip_api(request, value):
+    form = IPForm({"ip": value})
+    if not form.is_valid():
+        return JsonResponse({"error": "invalid_ip"}, status=400)
+    return JsonResponse(ip_info(form.cleaned_data["ip"]))
+
+
+def is_own_origin(request, origin):
+    """True for the pages of this site, whatever the name in ALLOWED_HOSTS used to open them."""
+    parts = urlsplit(origin)
+    host, _port = split_domain_port(parts.netloc.lower())
+    return (
+        parts.scheme == request.scheme
+        and bool(host)
+        and validate_host(host, settings.ALLOWED_HOSTS)
+    )
+
+
+@require_safe
+def client_ip_api(request):
+    """Same answer as ip_api, about the address of the client."""
+    info = ip_info(get_client_ip(request))
+    if info["type"] == "invalid":
+        response = JsonResponse({"error": "invalid_ip"}, status=400)
+    else:
+        response = JsonResponse(info)
+    # The home page calls this URL with another host name, to choose between IPv4 and IPv6.
+    patch_vary_headers(response, ["Origin"])
+    origin = request.headers.get("Origin", "")
+    if is_own_origin(request, origin):
+        response["Access-Control-Allow-Origin"] = origin
+    return response
 
 
 @form_page

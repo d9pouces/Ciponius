@@ -1,11 +1,9 @@
-"""Lookups about an IP address (local data and reverse DNS) or a domain (DNS).
-
-Each lookup function returns a list of (label, value) pairs.
-"""
+"""Lookups about an IP address (local data and reverse DNS) or a domain (DNS)."""
 
 import ipaddress
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 import dns.exception
 import dns.rdatatype
@@ -17,7 +15,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from ciponius import localdata
-from ciponius.addresses import describe
+from ciponius.addresses import address_rows, classify
 
 logger = logging.getLogger(__name__)
 
@@ -25,20 +23,32 @@ TIMEOUT = 8  # seconds
 REVERSE_DNS_TIMEOUT = 2  # shorter: every visit to the home page waits for it
 DNS_TYPES = ["A", "AAAA", "CNAME", "MX", "NS", "TXT", "SOA", "CAA"]
 
+# The codes are returned by the API, the messages are displayed on the pages.
+ERRORS = {
+    "nxdomain": gettext_lazy("no such name (NXDOMAIN)"),
+    "timeout": gettext_lazy("no answer from the DNS server"),
+    "server_error": gettext_lazy("DNS server error"),
+    "missing_data": gettext_lazy("Missing local data: run “manage.py update_data”."),
+    "unavailable": gettext_lazy("Source unavailable or unreadable answer."),
+}
 
-def network(ip):
-    date = date_format(localdata.updated_at())
-    found = localdata.find_network(ip)
-    if not found:
-        return [(_("Announced on the Internet (BGP)"), _("no")), (_("Data from"), date)]
-    start, end, asn, country, name = found
-    return [
-        (_("Announced on the Internet (BGP)"), _("yes")),
-        (_("Range"), f"{start} – {end}"),
-        (_("Operator"), f"AS{asn} – {name}"),
-        (_("Operator country"), "" if country == "None" else country),
-        (_("Data from"), date),
-    ]
+
+def query(function, *args):
+    """(result, None) or (None, error code): a failing source must not hide the others."""
+    try:
+        return function(*args), None
+    except dns.resolver.NXDOMAIN:
+        return None, "nxdomain"
+    except dns.exception.Timeout:
+        return None, "timeout"
+    except dns.resolver.NoNameservers:
+        return None, "server_error"
+    except FileNotFoundError:
+        logger.error("Missing local data: run “manage.py update_data”")
+        return None, "missing_data"
+    except Exception:  # unreadable data or misconfigured resolver
+        logger.exception("Lookup failed: %s%s", function.__name__, args)
+        return None, "unavailable"
 
 
 def dns_text(record):
@@ -57,64 +67,87 @@ def resolve(name, record_type, timeout=TIMEOUT, **options):
     return resolver.resolve(f"{name}.", record_type, lifetime=timeout, **options)
 
 
-def dns_query(name, record_type, timeout=TIMEOUT):
-    """One row with the records of this type, or the reason why there is none.
-
-    Messages are lazy: this runs in threads which do not know the language of the request.
-    """
-    try:
-        answer = resolve(name, record_type, timeout, raise_on_no_answer=False)
-    except dns.resolver.NXDOMAIN:
-        return [(record_type, gettext_lazy("no such name (NXDOMAIN)"))]
-    except dns.exception.Timeout:
-        return [(record_type, gettext_lazy("no answer from the DNS server"))]
-    except dns.resolver.NoNameservers:
-        return [(record_type, gettext_lazy("DNS server error"))]
-    return [(record_type, "\n".join(dns_text(record) for record in answer.rrset or []))]
+def dns_values(name, record_type, timeout=TIMEOUT):
+    answer = resolve(name, record_type, timeout, raise_on_no_answer=False)
+    return [dns_text(record) for record in answer.rrset or []]
 
 
 def reverse_dns(ip):
-    return dns_query(
-        ipaddress.ip_address(ip).reverse_pointer, "PTR", REVERSE_DNS_TIMEOUT
-    )
+    name = ipaddress.ip_address(ip).reverse_pointer
+    return dns_values(name, "PTR", REVERSE_DNS_TIMEOUT)
+
+
+def network(ip):
+    found = localdata.find_network(ip)
+    start, end, asn, country, name = found or [None] * 5
+    return {
+        "announced": bool(found),
+        "first_ip": start,
+        "last_ip": end,
+        "asn": asn and int(asn),
+        "operator": name,
+        "country": None if country == "None" else country,
+        "data_date": localdata.updated_at().date().isoformat(),
+    }
+
+
+def ip_info(ip):
+    """Everything that is known about an IP address, independently of the language.
+
+    The pages and the API only use this function, so that they give the same information.
+    """
+    info = {**classify(ip), "ptr": None, "network": None, "errors": {}}
+    # No reverse DNS for the others: it would reveal the names of the internal network.
+    if info["type"] == "public":
+        public_ip = info["original_ipv4"] or info["ip"]
+        for key, function in (("ptr", reverse_dns), ("network", network)):
+            info[key], error = query(function, public_ip)
+            if error:
+                info["errors"][key] = error
+    return info
+
+
+def network_rows(info):
+    data_date = (_("Data from"), date_format(date.fromisoformat(info["data_date"])))
+    if not info["announced"]:
+        return [(_("Announced on the Internet (BGP)"), _("no")), data_date]
+    rows = [
+        (_("Announced on the Internet (BGP)"), _("yes")),
+        (_("Range"), f"{info['first_ip']} – {info['last_ip']}"),
+        (_("Operator"), f"AS{info['asn']} – {info['operator']}"),
+        (_("Operator country"), info["country"]),
+        data_date,
+    ]
+    return [(label, text) for label, text in rows if text]
+
+
+def lookup_ip(ip):
+    """Sections to display about an IP address."""
+    info = ip_info(ip)
+    errors = {key: str(ERRORS[code]) for key, code in info["errors"].items()}
+    rows = address_rows(info)
+    sections = [{"title": _("Address"), "rows": rows}]
+    if info["type"] == "public":
+        name = errors.get("ptr") or "\n".join(info["ptr"]) or _("none")
+        rows.append((_("Associated name (PTR)"), name))
+        sections.append(
+            {
+                "title": _("Network and operator"),
+                "rows": network_rows(info["network"]) if info["network"] else [],
+                "error": errors.get("network", ""),
+            }
+        )
+    return sections
 
 
 def dns_records(domain):
     with ThreadPoolExecutor(len(DNS_TYPES)) as pool:
-        results = pool.map(
-            lambda record_type: dns_query(domain, record_type), DNS_TYPES
-        )
-        return [row for rows in results for row in rows]
-
-
-def run(title, function, value):
-    """Runs a lookup; a failing source must not hide the others."""
-    section = {"title": title, "rows": [], "error": ""}
-    try:
-        section["rows"] = [(label, text) for label, text in function(value) if text]
-    except FileNotFoundError:
-        logger.error("Missing local data: run “manage.py update_data”")
-        section["error"] = _("Missing local data: run “manage.py update_data”.")
-    except Exception:  # unreadable data or misconfigured resolver
-        logger.exception("Lookup failed: %s", title)
-        section["error"] = _("Source unavailable or unreadable answer.")
-    return section
-
-
-def lookup_ip(ip):
-    """Information about an IP address, from local data and reverse DNS."""
-    rows, public_ip = describe(ip)
-    address = {"title": _("Address"), "rows": rows}
-    if (
-        not public_ip
-    ):  # no reverse DNS: it would reveal the names of the internal network
-        return [address]
-    ptr = run("PTR", reverse_dns, public_ip)
-    name = (
-        ptr["error"] or "\n".join(str(text) for label, text in ptr["rows"]) or _("none")
-    )
-    rows.append((_("Associated name (PTR)"), name))
-    return [address, run(_("Network and operator"), network, public_ip)]
+        results = pool.map(lambda kind: query(dns_values, domain, kind), DNS_TYPES)
+        rows = [
+            (kind, ERRORS[error] if error else "\n".join(values))
+            for kind, (values, error) in zip(DNS_TYPES, results, strict=True)
+        ]
+    return [(kind, text) for kind, text in rows if text]
 
 
 def resolve_server(fqdn):
@@ -138,7 +171,7 @@ def dns_commands(domain):
     server = settings.DNS_SERVER
     addresses = apps.get_app_config("ciponius").dns_server_addresses
 
-    def query(command):
+    def for_each_ip(command):
         return [command.format(ip=ip, domain=domain) for ip in addresses]
 
     def openssl(port, alpn):
@@ -146,23 +179,23 @@ def dns_commands(domain):
         return [f"{command} -alpn {alpn} -brief </dev/null"]
 
     return [
-        ("DNS over UDP", query("dig @{ip} {domain}"), ""),
-        ("DNS over TCP", query("dig +tcp @{ip} {domain}"), ""),
+        ("DNS over UDP", for_each_ip("dig @{ip} {domain}"), ""),
+        ("DNS over TCP", for_each_ip("dig +tcp @{ip} {domain}"), ""),
         (
             "DNS over QUIC (DoQ)",
-            query(f"kdig @{{ip}} {{domain}} +quic +tls-hostname={server}"),
+            for_each_ip(f"kdig @{{ip}} {{domain}} +quic +tls-hostname={server}"),
             "",
         ),
         (
             "DNS over TLS (DoT)",
-            query(f"kdig @{{ip}} {{domain}} +tls +tls-hostname={server}")
+            for_each_ip(f"kdig @{{ip}} {{domain}} +tls +tls-hostname={server}")
             + openssl(853, "dot"),
             "",
         ),
         (
             "DNS over HTTPS (DoH)",
-            query(f"kdig @{{ip}} {{domain}} +https +tls-hostname={server}")
-            + query("dig +https @{ip} {domain} AAAA")
+            for_each_ip(f"kdig @{{ip}} {{domain}} +https +tls-hostname={server}")
+            + for_each_ip("dig +https @{ip} {domain} AAAA")
             + openssl(443, "h2"),
             _("The +https option requires dig 9.18 or later."),
         ),
@@ -170,7 +203,8 @@ def dns_commands(domain):
 
 
 def lookup_domain(domain):
-    sections = [run(_("DNS records of %s") % domain, dns_records, domain)]
+    title = _("DNS records of %s") % domain
+    sections = [{"title": title, "rows": dns_records(domain)}]
     if settings.DNS_SERVER:
         title = _("Query %s from the command line") % settings.DNS_SERVER
         sections.append({"title": title, "commands": dns_commands(domain)})
