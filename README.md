@@ -141,6 +141,27 @@ without restarting, for example every day with cron:
 docker exec ciponius python manage.py update_data
 ```
 
+### Publication on Docker Hub
+
+The [docker.yml](.github/workflows/docker.yml) GitHub action runs the tests, builds the image (amd64 and
+arm64), pushes it to Docker Hub and signs it with [cosign](https://docs.sigstore.dev/). It is started by
+each update of `master`. The image tags come from the version in `pyproject.toml`: `1.2.3`, `1.2` and
+`latest`. As long as this version does not change, each publication replaces the previous image. The action
+can also be started manually on another branch (tag named after the branch).
+
+In the settings of the GitHub repository (*Secrets and variables* > *Actions*), it requires:
+
+- the variable `DOCKERHUB_USERNAME`: name of the Docker account;
+- the secret `DOCKERHUB_TOKEN`: access token of this account, with read and write permissions.
+
+There is no signing key: the signature certifies that the image comes from this action. To check it:
+
+```bash
+cosign verify docker.io/<USER>/ciponius:latest \
+  --certificate-identity-regexp '^https://github.com/d9pouces/Ciponius/\.github/workflows/docker\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 ## nginx configuration
 
 The home page only displays these headers (“not provided” if they are missing or empty).

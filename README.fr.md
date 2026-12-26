@@ -139,6 +139,28 @@ IP sans redémarrer, par exemple chaque jour avec cron :
 docker exec ciponius python manage.py update_data
 ```
 
+### Publication sur Docker Hub
+
+L'action GitHub [docker.yml](.github/workflows/docker.yml) lance les tests, construit l'image (amd64 et
+arm64), la pousse sur Docker Hub et la signe avec [cosign](https://docs.sigstore.dev/). Elle démarre à
+chaque mise à jour de `master`. Les étiquettes de l'image viennent de la version de `pyproject.toml` :
+`1.2.3`, `1.2` et `latest`. Tant que cette version ne change pas, chaque publication remplace l'image
+précédente. L'action peut aussi être lancée à la main sur une autre branche (étiquette au nom de la branche).
+
+Dans les réglages du dépôt GitHub (*Secrets and variables* > *Actions*), il lui faut :
+
+- la variable `DOCKERHUB_USERNAME` : nom du compte Docker ;
+- le secret `DOCKERHUB_TOKEN` : jeton d'accès de ce compte, avec les droits de lecture et d'écriture.
+
+Il n'y a pas de clé de signature : la signature atteste que l'image vient de cette action. Pour la
+vérifier :
+
+```bash
+cosign verify docker.io/<COMPTE>/ciponius:latest \
+  --certificate-identity-regexp '^https://github.com/d9pouces/Ciponius/\.github/workflows/docker\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 ## Configuration de nginx
 
 La page d'accueil n'affiche que ces en-têtes (« non transmis » s'ils sont absents ou vides).
